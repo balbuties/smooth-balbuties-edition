@@ -1,0 +1,21 @@
+# Smooth, changed by Balbuties
+
+Based on Smooth 0.5.0 (commit 54532c4) from https://github.com/fursonek/smooth, changed on 26 December 2026.
+Licence: GPL-3.0, like the original (see LICENSE). If you share this program, share this source code with it.
+
+## Changed
+
+- Wi-Fi: networks that only take WPA3 get a WPA3 profile. Before, they always got a WPA2 one.
+- Wi-Fi: new networks that need a user name, like eduroam, open the Windows Wi-Fi settings instead of asking only for a password.
+- Clipboard history is off until you switch it on (Settings, Privacy).
+- The saved clipboard list is encrypted by Windows for your account (stash.dat). An old readable stash.json is taken over
+  and deleted. Copied pictures are still ordinary files.
+- Looking for updates is off by default, and this copy never replaces itself with the original. It opens the release page instead.
+- A "Show desktop" button for the bar (Settings, Bar): one click shows the desktop, another brings the windows back.
+- The bar starts with internet traffic, memory, processor, status, pill, apps and "Show desktop". AI limits is off until you add it. An unchanged original bar becomes this one once.
+- Dark theme and snappy movement from the start.
+- Windows 10: the memory and "Hide from the bar" icons, which its icon font lacks, are drawn with the closest ones it has. The idea is from uqruu8 (https://github.com/fursonek/smooth/pull/99).
+- Free placement: islands can be dragged anywhere along the bar, the pill too, and stay there.
+- The traffic panel lists which apps use the internet. Windows asks for permission once (the group "Performance Log Users"). Which of its events to count comes from Querido-Fue (https://github.com/fursonek/smooth/pull/838).
+- A "Put Reze to sleep" button for the bar, off until you add it. It is for Balbuties' own voice assistant and does nothing without her.
+- A "Turn off Smooth" button at the bottom of Quick settings. The Windows taskbar comes back.
