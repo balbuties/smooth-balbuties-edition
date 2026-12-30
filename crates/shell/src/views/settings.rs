@@ -184,6 +184,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Desktop => tr("Show desktop"),
         Island::Reze => tr("Put Reze to sleep"),
         Island::Game => tr("Game mode"),
+        Island::Clips => tr("Screenshots and copies"),
     }
 }
 

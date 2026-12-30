@@ -85,7 +85,7 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::Github) | What::Widget(I::Github) => GITHUB,
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
-        What::Island(I::Desktop) => 0,
+        What::Island(I::Desktop | I::Clips) => 0,
         What::Island(I::Reze) => ICONS,
         What::Island(I::Game) => GAME,
         What::Widget(_) => VIEW,

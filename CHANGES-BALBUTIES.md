@@ -20,3 +20,4 @@ Licence: GPL-3.0, like the original (see LICENSE). If you share this program, sh
 - A "Put Reze to sleep" button for the bar, off until you add it. It is for Balbuties' own voice assistant and does nothing without her.
 - A "Turn off Smooth" button at the bottom of Quick settings. The Windows taskbar comes back.
 - Game mode, and numbers over games (FPS, graphics card, processor, memory). Both are by bocchitaa, from the Smooth Bocchita Edition (https://github.com/bocchitaa/Smooth-Bocchita-Edition), (C) 2026 bocchita, GPL-3.0. Added here: Reze, Ollama, LiteWall, Avro Keyboard, controllers and spacedesk are never closed, and copies of Smooth without the game button keep their bar.
+- A button for screenshots and copies next to "Show desktop": a click opens the list of what you copied, pictures included, and a right click takes a screenshot.

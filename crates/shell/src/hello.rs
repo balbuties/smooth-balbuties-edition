@@ -1,5 +1,5 @@
 //! What the Balbuties Edition does the first time it starts: those who come from a copy that still
-//! had the original bar get the bar of this edition, and everyone gets the button of game mode.
+//! had the original bar get the bar of this edition, and everyone gets the buttons of game mode and of screenshots.
 use crate::app::file;
 use smooth_core::config::Config;
 use smooth_platform::util;
@@ -24,6 +24,10 @@ pub fn first() {
     once("layout-2.txt", Config::leave_original_bar);
     once("game-button.txt", |c| {
         c.add_game_button();
+        true
+    });
+    once("clips-button.txt", |c| {
+        c.add_clips_button();
         true
     });
 }

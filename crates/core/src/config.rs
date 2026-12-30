@@ -113,6 +113,8 @@ pub enum Island {
     Reze,
     /// Game mode.
     Game,
+    /// Screenshots and what was copied.
+    Clips,
 }
 
 impl Island {
@@ -132,10 +134,11 @@ impl Island {
         Island::Desktop,
         Island::Reze,
         Island::Game,
+        Island::Clips,
     ];
     /// Small buttons that are nowhere else to be found: on a narrow screen they go last.
     pub fn button(self) -> bool {
-        matches!(self, Island::Desktop | Island::Reze | Island::Game)
+        matches!(self, Island::Desktop | Island::Reze | Island::Game | Island::Clips)
     }
     /// The pill and the apps are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
@@ -198,10 +201,12 @@ pub struct Look {
 pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
-    /// Only in the file: where the game button is in the order. Copies of Smooth that do not know this button would
+    /// Only in the file: where the newer buttons are in the order. Copies of Smooth that do not know them would
     /// otherwise throw the whole order away.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub game_at: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clips_at: Option<usize>,
     /// Islands that were dragged out of the row: how far along the bar, from 0 (left end) to 1 (right end).
     pub places: BTreeMap<Island, f32>,
     pub all_screens: bool,
@@ -380,6 +385,7 @@ impl Default for Bar {
             order: vec![Network, Memory, Cpu, Status, Pill, Apps, Desktop],
             places: BTreeMap::new(),
             game_at: None,
+            clips_at: None,
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
@@ -479,8 +485,13 @@ impl Config {
         c
     }
     pub fn repair(&mut self) {
-        if let Some(n) = self.bar.game_at.take().filter(|_| !self.bar.order.contains(&Island::Game)) {
-            self.bar.order.insert(n.min(self.bar.order.len()), Island::Game);
+        // The one in front first: each number counts the whole order.
+        let mut newer = [(self.bar.game_at.take(), Island::Game), (self.bar.clips_at.take(), Island::Clips)];
+        newer.sort_by_key(|n| n.0);
+        for (at, i) in newer {
+            if let Some(n) = at.filter(|_| !self.bar.order.contains(&i)) {
+                self.bar.order.insert(n.min(self.bar.order.len()), i);
+            }
         }
         let mut seen = std::collections::HashSet::new();
         self.bar.order.retain(|i| seen.insert(*i));
@@ -514,6 +525,13 @@ impl Config {
             o.insert(o.iter().position(|i| *i == Island::Reze).map_or(0, |i| i + 1), Island::Game);
         }
     }
+    /// The button of screenshots and copies, for those whose bar is older: next to Show desktop, or at the end.
+    pub fn add_clips_button(&mut self) {
+        let o = &mut self.bar.order;
+        if !o.contains(&Island::Clips) {
+            o.insert(o.iter().position(|i| *i == Island::Desktop).unwrap_or(o.len()), Island::Clips);
+        }
+    }
     /// The bar of the original Smooth, or of the first copies of this edition, becomes ours if nobody changed it.
     /// `true` when it did.
     pub fn leave_original_bar(&mut self) -> bool {
@@ -526,8 +544,9 @@ impl Config {
     }
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         let mut c = self.clone();
-        c.bar.game_at = c.bar.order.iter().position(|i| *i == Island::Game);
-        c.bar.order.retain(|i| *i != Island::Game);
+        let at = |b: Island| self.bar.order.iter().position(|i| *i == b);
+        (c.bar.game_at, c.bar.clips_at) = (at(Island::Game), at(Island::Clips));
+        c.bar.order.retain(|i| !matches!(i, Island::Game | Island::Clips));
         let text = toml::to_string_pretty(&c).map_err(std::io::Error::other)?;
         crate::store::write_atomic(path, text.as_bytes())
     }
@@ -575,10 +594,18 @@ mod tests {
         c.add_game_button();
         c.add_game_button();
         assert_eq!(c.bar.order[..3], [Island::Reze, Island::Game, Island::Network]);
+        c.add_clips_button();
+        c.add_clips_button();
+        assert_eq!(c.bar.order[5..], [Island::Apps, Island::Clips, Island::Desktop]);
         let p = std::env::temp_dir().join(format!("smooth-game-{}.toml", std::process::id()));
         c.save(&p).unwrap();
         let text = std::fs::read_to_string(&p).unwrap();
-        assert!(!text.contains("\"game\"") && text.contains("game_at = 1"), "{text}");
+        assert!(!text.contains("\"game\"") && !text.contains("\"clips\"") && text.contains("game_at = 1") && text.contains("clips_at = 6"), "{text}");
+        assert_eq!(Config::load(&p), c);
+        // The newer button in front of the older one.
+        c.bar.order.retain(|i| *i != Island::Clips);
+        c.bar.order.insert(0, Island::Clips);
+        c.save(&p).unwrap();
         assert_eq!(Config::load(&p), c);
         c.bar.order.retain(|i| *i != Island::Game);
         c.save(&p).unwrap();

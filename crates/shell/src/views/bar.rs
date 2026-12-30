@@ -72,7 +72,10 @@ pub fn draw(ui: &mut Ui, i: Island) {
     if let Some(whole) = whole(st, i) {
         let a = ui.p.area();
         let s = ui.spot(a, &whole.0, a.h / 2.0, whole.1);
-        s.alt = Act::Open(What::Menu(Menu::Bar));
+        s.alt = match i {
+            Island::Clips => Act::Url("ms-screenclip:".into()),
+            _ => Act::Open(What::Menu(Menu::Bar)),
+        };
         s.detail = detail(st, i);
         s.take = st.shot.map(|s| s.id).filter(|_| i == Island::Pill && st.pill() == Pill::Shot);
         // Without words on it, it says them when pointed at.
@@ -81,6 +84,7 @@ pub fn draw(ui: &mut Ui, i: Island) {
             Island::Desktop => Some(tr("Show desktop").into()),
             Island::Reze => Some(tr("Put Reze to sleep").into()),
             Island::Game => Some(format!("{} · {}", tr("Game mode"), on_off(st))),
+            Island::Clips => Some(format!("{} · {}", tr("Screenshots and copies"), tr("Right-click takes a screenshot"))),
             _ => None,
         };
     }
@@ -153,6 +157,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Desktop => Some((tr("Show desktop").into(), Act::ShowDesktop)),
         Island::Reze => Some((tr("Put Reze to sleep").into(), Act::RezeSleep)),
         Island::Game => Some((tr("Game mode").into(), Act::GameMode)),
+        Island::Clips => Some((tr("Screenshots and copies").into(), Act::Toggle(What::Clips))),
         Island::Status | Island::Apps | Island::Tray => None,
     }
 }
@@ -283,6 +288,12 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Desktop => {
             f.gap(12.0);
             f.icon(g::SCREEN, 16.0, c.text);
+            f.gap(12.0);
+            return;
+        }
+        Island::Clips => {
+            f.gap(12.0);
+            f.icon(g::STASH, 16.0, c.text);
             f.gap(12.0);
             return;
         }

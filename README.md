@@ -15,6 +15,7 @@
 - **See which apps use your internet.** Click the traffic island, then *Allow*. Windows asks for permission once; if the panel says so, sign out and in again once.
 - **Game mode.** Click the game pad on the bar and it turns pink. When a game starts, programs that only wait in the background close, and they come back after it. Off until you switch it on.
 - **Numbers over your game:** FPS, graphics card, processor and memory, bottom left. Use borderless in the game; they cannot show over exclusive full screen.
+- **A button for screenshots and copies.** Click it for the list of what you copied, pictures included; right-click it to take a screenshot. The list is off until you switch on *Remember what I copy* under *Settings → Privacy*.
 - **A Show desktop button** at the end of the bar.
 - **"Turn off Smooth"** in quick settings brings the Windows taskbar back.
 - Better Wi-Fi joining, an encrypted clipboard list that is off until you want it, and the missing icons on Windows 10.
