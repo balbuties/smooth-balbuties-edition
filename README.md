@@ -21,17 +21,6 @@ The full list is in [CHANGES-BALBUTIES.md](CHANGES-BALBUTIES.md). Everything bel
 
 > **Early software.** It replaces your taskbar while it runs. `smooth.exe --try` starts it next to the normal taskbar and changes nothing.
 
-## Also here: Bocchita Edition
-
-A separate version by [bocchitaa](https://github.com/bocchitaa), built on this one and made for people who play games.
-**[Download the setup](../../releases/download/bocchita-v1/Smooth.Bocchita.Edition.Setup.exe)** · **[Watch the video](../../releases/download/bocchita-v1/Smooth.demo.mp4)** · **[Read all about it](../../tree/bocchita-edition)**
-
-- **Game mode:** one click, and background programs close while you play.
-- **FPS, graphics card, processor and memory** over your game, each with its own switch.
-- **One button for wallpapers and screenshots,** more colours, and four Start buttons.
-
-Install one edition at a time.
-
 ## What it does
 
 **The bar** has one island per thing: apps, date and weather, memory, processor, disks, network, AI plan limits, GitHub
