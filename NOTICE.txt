@@ -8,6 +8,10 @@ Based on Smooth 0.5.0 by fursonek and the Smooth contributors:
 https://github.com/fursonek/smooth
 The original work remains the copyright of its author(s).
 
+Game mode, the numbers over games and the reading of the network traffic are from the
+Smooth Bocchita Edition, (C) 2026 bocchita, shared under GPL-3.0:
+https://github.com/bocchitaa/Smooth-Bocchita-Edition
+
 This version is shared under the same licence as the original, GPL-3.0.
 See LICENSE for the full text. It comes with no warranty.
 The source code of this version: this repository.

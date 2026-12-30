@@ -80,10 +80,19 @@ pub fn draw(ui: &mut Ui, i: Island) {
             Island::Ai if st.cfg.ai.detail == Detail::Rings => Some(s.detail.clone()),
             Island::Desktop => Some(tr("Show desktop").into()),
             Island::Reze => Some(tr("Put Reze to sleep").into()),
+            Island::Game => Some(format!("{} · {}", tr("Game mode"), on_off(st))),
             _ => None,
         };
     }
     island(&mut Flow { ui: Some(ui), sh, c, x: 0.0, h }, st, ctx, i);
+}
+
+fn on_off(st: &State) -> &'static str {
+    if st.cfg.games.mode {
+        tr("On")
+    } else {
+        tr("Off")
+    }
 }
 
 /// What an island says, in words.
@@ -103,6 +112,7 @@ fn detail(st: &State, i: Island) -> String {
             what + &all.join(", ")
         }
         Island::ScreenTime => span(st.screen.total(Date::of(st.now))),
+        Island::Game => on_off(st).into(),
         _ => String::new(),
     }
 }
@@ -142,6 +152,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Wallpaper => w("Wallpaper"),
         Island::Desktop => Some((tr("Show desktop").into(), Act::ShowDesktop)),
         Island::Reze => Some((tr("Put Reze to sleep").into(), Act::RezeSleep)),
+        Island::Game => Some((tr("Game mode").into(), Act::GameMode)),
         Island::Status | Island::Apps | Island::Tray => None,
     }
 }
@@ -273,6 +284,12 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             f.gap(12.0);
             f.icon(g::SCREEN, 16.0, c.text);
             f.gap(12.0);
+            return;
+        }
+        Island::Game => {
+            f.gap(9.0);
+            f.add(22.0, |ui, r| super::game::draw(ui, r.center(22.0, 22.0)));
+            f.gap(9.0);
             return;
         }
         Island::Reze => {

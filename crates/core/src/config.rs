@@ -53,6 +53,10 @@ choice!(Glass { Live, Wallpaper, Solid });
 choice!(Theme { Dark, Light, Auto });
 choice!(MotionStyle { Springy, Calm });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
+choice!(
+    /// What the button of game mode looks like.
+    GameIcon { Pad, Ram, Arcade }
+);
 choice!(Clock { Auto, H24, H12 });
 choice!(Units { Celsius, Fahrenheit });
 choice!(Lang { Auto, En, Pl });
@@ -107,6 +111,8 @@ pub enum Island {
     Tray,
     Desktop,
     Reze,
+    /// Game mode.
+    Game,
 }
 
 impl Island {
@@ -125,10 +131,11 @@ impl Island {
         Island::Tray,
         Island::Desktop,
         Island::Reze,
+        Island::Game,
     ];
     /// Small buttons that are nowhere else to be found: on a narrow screen they go last.
     pub fn button(self) -> bool {
-        matches!(self, Island::Desktop | Island::Reze)
+        matches!(self, Island::Desktop | Island::Reze | Island::Game)
     }
     /// The pill and the apps are the bar itself; the rest can be switched off.
     pub fn fixed(self) -> bool {
@@ -191,6 +198,10 @@ pub struct Look {
 pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
+    /// Only in the file: where the game button is in the order. Copies of Smooth that do not know this button would
+    /// otherwise throw the whole order away.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_at: Option<usize>,
     /// Islands that were dragged out of the row: how far along the bar, from 0 (left end) to 1 (right end).
     pub places: BTreeMap<Island, f32>,
     pub all_screens: bool,
@@ -281,7 +292,27 @@ pub struct Alerts {
 #[serde(default)]
 pub struct Games {
     pub step_aside: bool,
+    /// The numbers in a corner over a game.
+    pub fps: bool,
     pub exes: Vec<String>,
+    pub numbers: Numbers,
+    /// Game mode: programs that only wait in the background close while a game runs.
+    pub mode: bool,
+    pub icon: GameIcon,
+    /// The ones that stay all the same: file names, such as `Notes.exe`.
+    pub keep: Vec<String>,
+}
+/// Which of the numbers over a game are wanted.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Numbers {
+    pub fps: bool,
+    pub gpu_temp: bool,
+    pub gpu_load: bool,
+    pub gpu_memory: bool,
+    pub cpu_temp: bool,
+    pub cpu_load: bool,
+    pub memory: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -348,6 +379,7 @@ impl Default for Bar {
             edge: Edge::Bottom,
             order: vec![Network, Memory, Cpu, Status, Pill, Apps, Desktop],
             places: BTreeMap::new(),
+            game_at: None,
             all_screens: true,
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
@@ -388,7 +420,12 @@ impl Default for Alerts {
 }
 impl Default for Games {
     fn default() -> Self {
-        Self { step_aside: true, exes: vec![] }
+        Self { step_aside: true, fps: true, exes: vec![], numbers: Numbers::default(), mode: false, icon: GameIcon::Pad, keep: vec![] }
+    }
+}
+impl Default for Numbers {
+    fn default() -> Self {
+        Self { fps: true, gpu_temp: true, gpu_load: true, gpu_memory: true, cpu_temp: true, cpu_load: true, memory: true }
     }
 }
 
@@ -442,6 +479,9 @@ impl Config {
         c
     }
     pub fn repair(&mut self) {
+        if let Some(n) = self.bar.game_at.take().filter(|_| !self.bar.order.contains(&Island::Game)) {
+            self.bar.order.insert(n.min(self.bar.order.len()), Island::Game);
+        }
         let mut seen = std::collections::HashSet::new();
         self.bar.order.retain(|i| seen.insert(*i));
         for (must, at) in [(Island::Pill, self.bar.order.len() / 2), (Island::Status, 0), (Island::Apps, usize::MAX)] {
@@ -467,6 +507,13 @@ impl Config {
         }
         Config::parse(&t)
     }
+    /// The button of game mode, for those whose bar is older: next to Reze, or in front.
+    pub fn add_game_button(&mut self) {
+        let o = &mut self.bar.order;
+        if !o.contains(&Island::Game) {
+            o.insert(o.iter().position(|i| *i == Island::Reze).map_or(0, |i| i + 1), Island::Game);
+        }
+    }
     /// The bar of the original Smooth, or of the first copies of this edition, becomes ours if nobody changed it.
     /// `true` when it did.
     pub fn leave_original_bar(&mut self) -> bool {
@@ -478,7 +525,10 @@ impl Config {
         original
     }
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
-        let text = toml::to_string_pretty(self).map_err(std::io::Error::other)?;
+        let mut c = self.clone();
+        c.bar.game_at = c.bar.order.iter().position(|i| *i == Island::Game);
+        c.bar.order.retain(|i| *i != Island::Game);
+        let text = toml::to_string_pretty(&c).map_err(std::io::Error::other)?;
         crate::store::write_atomic(path, text.as_bytes())
     }
 }
@@ -509,6 +559,31 @@ mod tests {
         let mut c = Config::parse("[bar]\norder = [\"status\", \"pill\", \"apps\", \"ai\"]");
         assert!(!c.leave_original_bar());
         assert!(c.bar.order.contains(&Island::Ai));
+    }
+
+    #[test]
+    fn game_mode_is_off_until_wanted_and_remembers_what_stays() {
+        let mut c = Config::parse("[games]\nfps = false");
+        assert!(!c.games.mode && !c.games.fps && c.games.keep.is_empty());
+        (c.games.mode, c.games.icon) = (true, GameIcon::Arcade);
+        c.games.keep = vec!["mine.exe".into()];
+        assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()).games, c.games);
+    }
+    #[test]
+    fn older_copies_can_still_read_the_order() {
+        let mut c = Config::parse("[bar]\norder = [\"reze\", \"network\", \"status\", \"pill\", \"apps\", \"desktop\"]");
+        c.add_game_button();
+        c.add_game_button();
+        assert_eq!(c.bar.order[..3], [Island::Reze, Island::Game, Island::Network]);
+        let p = std::env::temp_dir().join(format!("smooth-game-{}.toml", std::process::id()));
+        c.save(&p).unwrap();
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(!text.contains("\"game\"") && text.contains("game_at = 1"), "{text}");
+        assert_eq!(Config::load(&p), c);
+        c.bar.order.retain(|i| *i != Island::Game);
+        c.save(&p).unwrap();
+        assert_eq!(Config::load(&p), c);
+        let _ = std::fs::remove_file(p);
     }
 
     #[test]

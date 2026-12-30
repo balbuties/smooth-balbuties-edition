@@ -260,6 +260,11 @@ pub fn run(target: &str, args: &str, admin: bool) -> bool {
         r.0 as isize > 32
     }
 }
+/// Start a program that belongs in the background: small, and without taking the keyboard.
+pub fn start_quietly(target: &str, args: &str) {
+    let dir = std::path::Path::new(target).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWMINNOACTIVE) };
+}
 /// Open a file with the program that changes such files.
 pub fn edit(path: &str) -> bool {
     unsafe { ShellExecuteW(None, w!("edit"), &HSTRING::from(path), None, None, SW_SHOWNORMAL).0 as isize > 32 }

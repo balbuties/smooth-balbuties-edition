@@ -220,6 +220,12 @@ pub enum Act {
     ColorPicker,
     ShowDesktop,
     RezeSleep,
+    /// Game mode on or off.
+    GameMode,
+    /// Show the programs game mode closes, or only their names.
+    MoreStops,
+    /// Look for programs that game mode could close.
+    LookBackground,
     /// Ask Windows to let this user see which program uses the network.
     AllowTraffic,
     Quit,
@@ -345,6 +351,12 @@ pub struct State {
     /// Local time in seconds.
     pub now: i64,
     pub user: String,
+    /// The settings list each program game mode closes.
+    pub more_stops: bool,
+    /// How far the button of game mode is filled, 0–1.
+    pub game_fill: f32,
+    /// Programs game mode could close, with their memory; `None` until somebody looks.
+    pub background: Option<Vec<(String, u64)>>,
 
     pub apps: Vec<os::apps::App>,
     pub wins: Vec<os::wins::Win>,
@@ -440,6 +452,9 @@ impl State {
             accent,
             now,
             user: String::new(),
+            more_stops: false,
+            game_fill: 0.0,
+            background: None,
             apps: vec![],
             wins: vec![],
             owner: Default::default(),

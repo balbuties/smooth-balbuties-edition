@@ -77,6 +77,8 @@ pub enum Tick {
     Clean,
     Save,
     Restyle,
+    /// The button of game mode fills up.
+    Fill,
     Display,
     Trim,
     /// The second click of a double click on a tray icon did not come.
@@ -191,6 +193,15 @@ pub struct App {
     /// The screen where the pointer called the bar back.
     pub revealed: Option<isize>,
     pub game: bool,
+    /// The game that programs were closed for: its process and path.
+    playing: Option<(u32, String)>,
+    /// The memory game mode gave back for it.
+    freed: u64,
+    /// Since when the game answers without a break, and whether the numbers may show over it.
+    calm: Option<Instant>,
+    settled: bool,
+    /// The process of the game that has already run calmly for a while. Coming back to it needs no wait.
+    known_game: Option<(u32, String)>,
     visible: bool,
     listening: bool,
     used: (String, i64),
@@ -291,6 +302,11 @@ impl App {
             reached: vec![],
             revealed: None,
             game: false,
+            playing: None,
+            freed: 0,
+            calm: None,
+            settled: false,
+            known_game: None,
             visible: true,
             listening: false,
             used: (String::new(), util::now()),
@@ -328,6 +344,11 @@ impl App {
             a.at(t, now);
         }
         a.arrived();
+        a.st.game_fill = if a.st.cfg.games.mode { 1.0 } else { 0.0 };
+        if !run.hands_off && os::game::pending() {
+            // Smooth was cut off during a game.
+            util::thread("game mode", os::game::reopen);
+        }
         if !a.st.cfg.general.welcomed && !run.hands_off {
             a.open(What::Welcome(0), None, None);
         }
@@ -461,6 +482,11 @@ impl App {
             Some(What::Widget(i)) => Some(*i),
             _ => None,
         };
+        // Over a game the bar is away, and the counter is a small window of its own.
+        let over = (self.game && self.settled && self.st.cfg.games.fps && !self.run.trial && !self.run.hands_off).then(|| self.covered.first().copied()).flatten();
+        let numbers = self.st.cfg.games.numbers;
+        crate::meter::show(over, numbers, self.known_game.is_some());
+        os::frames::want(over.is_some() && numbers.fps);
         let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Disk | Island::Network);
         let stats = widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
@@ -524,6 +550,7 @@ impl App {
                 }
                 self.dirty |= topic::TIMER | if self.shown.panel.as_ref().is_some_and(|p| p.what == What::Home) { topic::MEDIA } else { 0 };
             }
+            Tick::Fill => self.fill(),
             Tick::Stats => {
                 let most = match self.shown.panel.as_ref().map(|p| &p.what) {
                     Some(What::Widget(Island::Memory)) => jobs::Most::Memory,
@@ -919,6 +946,11 @@ impl App {
                     st.users = u;
                 }
                 self.dirty |= topic::STATS;
+            }
+            Msg::Freed(n) => self.freed = n,
+            Msg::Background(v) => {
+                self.st.background = Some(v);
+                self.dirty |= topic::VIEW;
             }
             Msg::Copied(c) => self.copied(c),
             Msg::Dragged => self.drag_on(),
@@ -1323,13 +1355,28 @@ impl App {
                 covered.push(s.m.id);
             }
         }
-        let game = self.st.cfg.games.step_aside && !covered.is_empty() && {
+        let gaming = !covered.is_empty() && {
             let exe = self.st.wins.iter().find(|w| w.hwnd == front).map(|w| w.exe.to_lowercase()).unwrap_or_default();
             let known = exe.contains("\\steamapps\\common\\") || self.st.cfg.games.exes.iter().any(|e| exe.ends_with(&e.to_lowercase())) || wins::listed_game(&exe);
             wins::fullscreen(front).is_some() && known || wins::game_running()
         };
+        self.game_mode(gaming, front);
+        let game = self.st.cfg.games.step_aside && gaming;
+        if !game {
+            self.calm = None;
+            if self.known_game.as_ref().is_some_and(|(pid, path)| !os::game::runs(*pid, path)) {
+                self.known_game = None;
+                self.dirty |= topic::CLOCK;
+            }
+        }
+        let settled = game && self.settles(front);
+        if settled != self.settled {
+            self.settled = settled;
+            self.dirty |= topic::CLOCK;
+        }
         if game != self.game {
             self.game = game;
+            self.covered = covered.clone();
             if game {
                 self.close(false);
                 keys::stop();
@@ -1353,6 +1400,61 @@ impl App {
         }
         self.covered = covered;
         self.aside();
+    }
+    /// Programs with a window, by path.
+    pub fn open_programs(&self) -> Vec<String> {
+        self.st.wins.iter().map(|w| w.exe.clone()).collect()
+    }
+    /// Close what waits in the background once a game runs, and bring them back when it has ended. Leaving its window for
+    /// a moment is not the end of a game.
+    fn game_mode(&mut self, gaming: bool, front: isize) {
+        let on = self.st.cfg.games.mode;
+        if let Some((pid, path)) = &self.playing {
+            if !on || !os::game::runs(*pid, path) {
+                self.playing = None;
+                util::thread("game mode", os::game::reopen);
+                let freed = std::mem::take(&mut self.freed);
+                if freed >> 20 > 0 {
+                    self.say(tr("Game mode"), &tr("{} of memory were free for the game").replace("{}", &crate::ui::bytes(freed)));
+                }
+            }
+        } else if on && gaming && !self.run.trial {
+            let Some(w) = self.st.wins.iter().find(|w| w.hwnd == front) else { return };
+            self.playing = Some((w.pid, w.exe.clone()));
+            let (keep, open) = (self.st.cfg.games.keep.clone(), self.open_programs());
+            let link = self.link.clone();
+            self.freed = 0;
+            util::thread("game mode", move || link.send(Msg::Freed(os::game::stop(&keep, &open))));
+        }
+    }
+    /// A game that is still starting sets up the screen and the graphics card for itself. The numbers want both too, so
+    /// they wait until it has run for a while, and leave when it stops answering.
+    fn settles(&mut self, front: isize) -> bool {
+        const AGE: Duration = Duration::from_secs(25);
+        const CALM: Duration = Duration::from_secs(5);
+        if wins::hung(front) {
+            (self.calm, self.known_game) = (None, None);
+            return false;
+        }
+        let (pid, path) = self.st.wins.iter().find(|w| w.hwnd == front).map_or((0, String::new()), |w| (w.pid, w.exe.clone()));
+        if self.known_game.as_ref().is_some_and(|k| k.0 == pid && k.1 == path) {
+            return true;
+        }
+        let calm = self.calm.get_or_insert_with(Instant::now).elapsed();
+        let settled = calm >= CALM && os::game::age(pid).unwrap_or(calm) >= AGE;
+        if settled && pid != 0 {
+            self.known_game = Some((pid, path));
+        }
+        settled
+    }
+    /// One step of the button filling up.
+    fn fill(&mut self) {
+        let (now, to) = (self.st.game_fill, if self.st.cfg.games.mode { 1.0f32 } else { 0.0 });
+        self.st.game_fill = if self.motion.reduced { to } else { now + (to - now).clamp(-0.06, 0.06) };
+        self.dirty |= topic::GAME;
+        if self.st.game_fill != to {
+            self.after(Tick::Fill, 16);
+        }
     }
     /// Show as much of the bar on each screen as is wanted there.
     pub fn aside(&mut self) {
@@ -1934,6 +2036,10 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if was.games != now.games {
+            self.dirty |= topic::GAME;
+            self.after(Tick::Fill, 0);
+        }
         if was.look != now.look || was.general.language != now.general.language {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
@@ -2031,10 +2137,15 @@ impl App {
         self.save();
         audio::stop_listening();
         keys::stop();
+        crate::meter::show(None, self.st.cfg.games.numbers, false);
+        os::frames::want(false);
         tray::stop();
         self.screens.clear();
         if !self.run.trial {
             taskbar::give_back(Duration::from_secs(2));
+        }
+        if self.playing.is_some() {
+            os::game::reopen_now();
         }
     }
 

@@ -16,6 +16,7 @@ Licence: GPL-3.0, like the original (see LICENSE). If you share this program, sh
 - Dark theme and snappy movement from the start.
 - Windows 10: the memory and "Hide from the bar" icons, which its icon font lacks, are drawn with the closest ones it has. The idea is from uqruu8 (https://github.com/fursonek/smooth/pull/99).
 - Free placement: islands can be dragged anywhere along the bar, the pill too, and stay there.
-- The traffic panel lists which apps use the internet. Windows asks for permission once (the group "Performance Log Users"). Which of its events to count comes from Querido-Fue (https://github.com/fursonek/smooth/pull/838).
+- The traffic panel lists which apps use the internet. Windows asks for permission once (the group "Performance Log Users"). How it reads them comes from the Smooth Bocchita Edition of bocchitaa; the first version was based on an idea of Querido-Fue (https://github.com/fursonek/smooth/pull/838).
 - A "Put Reze to sleep" button for the bar, off until you add it. It is for Balbuties' own voice assistant and does nothing without her.
 - A "Turn off Smooth" button at the bottom of Quick settings. The Windows taskbar comes back.
+- Game mode, and numbers over games (FPS, graphics card, processor, memory). Both are by bocchitaa, from the Smooth Bocchita Edition (https://github.com/bocchitaa/Smooth-Bocchita-Edition), (C) 2026 bocchita, GPL-3.0. Added here: Reze, Ollama, LiteWall, Avro Keyboard, controllers and spacedesk are never closed, and copies of Smooth without the game button keep their bar.

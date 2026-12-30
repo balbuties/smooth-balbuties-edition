@@ -12,10 +12,15 @@
 ## What is different here
 
 - **Panels stay where you put them.** Drag any island along the bar, to the very end if you like. Drop it on the middle row to put it back.
-- **See which apps use your internet.** Click the traffic island. Windows asks for permission once, and you sign out and in again.
+- **See which apps use your internet.** Click the traffic island, then *Allow*. Windows asks for permission once; if the panel says so, sign out and in again once.
+- **Game mode.** Click the game pad on the bar and it turns pink. When a game starts, programs that only wait in the background close, and they come back after it. Off until you switch it on.
+- **Numbers over your game:** FPS, graphics card, processor and memory, bottom left. Use borderless in the game; they cannot show over exclusive full screen.
 - **A Show desktop button** at the end of the bar.
 - **"Turn off Smooth"** in quick settings brings the Windows taskbar back.
 - Better Wi-Fi joining, an encrypted clipboard list that is off until you want it, and the missing icons on Windows 10.
+
+Game mode, the numbers and the way the traffic is read were made by bocchitaa for the [Smooth Bocchita Edition](https://github.com/bocchitaa/Smooth-Bocchita-Edition). Game mode and the numbers have their
+settings under *Settings → General*. Game mode leaves alone game shops, voice chat, drivers and whatever plays a sound; messengers may close, so add yours to *Always stays open*.
 
 The full list is in [CHANGES-BALBUTIES.md](CHANGES-BALBUTIES.md). Everything below describes Smooth itself, and is mostly by its original author.
 
@@ -208,7 +213,8 @@ The film and the banner above are code too: see [`film`](film).
 
 ## Licence
 
-This edition is a modified version, changes © 2026 Balbuties, based on Smooth 0.5.0 by fursonek and the Smooth contributors. See [NOTICE.txt](NOTICE.txt).
+This edition is a modified version, changes © 2026 Balbuties, based on Smooth 0.5.0 by fursonek and the Smooth contributors, with parts from the
+Smooth Bocchita Edition © 2026 bocchita. See [NOTICE.txt](NOTICE.txt).
 
 The program is free software under the [GNU GPL, version 3](LICENSE). `motion`, `shapes` and `compose` can be used in anything, under
 MIT or Apache 2.0. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.

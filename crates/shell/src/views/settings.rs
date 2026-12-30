@@ -183,6 +183,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Wallpaper => tr("Wallpaper"),
         Island::Desktop => tr("Show desktop"),
         Island::Reze => tr("Put Reze to sleep"),
+        Island::Game => tr("Game mode"),
     }
 }
 
@@ -201,6 +202,19 @@ fn rows(l: &mut List, p: Page) {
             l.switch(tr("Start with Windows"), "", st.autostart, Act::Autostart(!st.autostart));
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
             l.toggle(tr("Step aside for games"), tr("Hides everything and lets go of the keyboard while a game is full screen"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
+            game_mode(l);
+            l.section(tr("Numbers over games"));
+            l.toggle(tr("Show numbers over games"), tr("Bottom left. Not over exclusive full screen; use borderless there"), cfg.games.fps, |c| c.games.fps ^= true);
+            if cfg.games.fps {
+                let n = &cfg.games.numbers;
+                l.toggle("FPS", "", n.fps, |c| c.games.numbers.fps ^= true);
+                l.toggle(tr("GPU temperature"), "", n.gpu_temp, |c| c.games.numbers.gpu_temp ^= true);
+                l.toggle(tr("GPU load"), "", n.gpu_load, |c| c.games.numbers.gpu_load ^= true);
+                l.toggle(tr("Graphics memory (MEM)"), "", n.gpu_memory, |c| c.games.numbers.gpu_memory ^= true);
+                l.toggle(tr("CPU temperature"), "", n.cpu_temp, |c| c.games.numbers.cpu_temp ^= true);
+                l.toggle(tr("CPU load"), "", n.cpu_load, |c| c.games.numbers.cpu_load ^= true);
+                l.toggle(tr("Memory (RAM)"), "", n.memory, |c| c.games.numbers.memory ^= true);
+            }
         }
         Page::Look => {
             l.section(tr("Glass"));
@@ -505,6 +519,59 @@ fn accent(l: &mut List) {
             _ => hex,
         };
         l.ui.spot(r, name, 13.0, Act::Set(Rc::new(move |c| c.look.accent = v.clone()))).role = Role::Radio(*hex == cur);
+    }
+}
+
+/// Game mode: the switch, how its button looks, and which programs stay open.
+fn game_mode(l: &mut List) {
+    let st = l.ui.st;
+    let games = &st.cfg.games;
+    l.section(tr("Game mode"));
+    l.switch(tr("Game mode"), tr("Closes background programs while a game runs, then brings them back"), games.mode, Act::GameMode);
+    l.pick(tr("Its button"), "", picks!(games.icon, games.icon; tr("Pad") => GameIcon::Pad, tr("Memory") => GameIcon::Ram, tr("Arcade") => GameIcon::Arcade));
+    let names = games.keep.iter().map(|n| program(n)).collect::<Vec<_>>().join(", ");
+    let names = if names.is_empty() { tr("Nothing of your own yet") } else { &names };
+    l.button(tr("Always stays open"), names, if st.more_stops { tr("Done") } else { tr("Change") }, Act::MoreStops);
+    if !st.more_stops {
+        return;
+    }
+    l.note(tr("Programs without an open window close when a game starts. Windows, game shops, voice chat, protection, drivers, downloads and whatever plays a sound stay by themselves."));
+    for name in &games.keep {
+        let own = name.clone();
+        l.button(program(name), "", tr("Remove"), Act::Set(Rc::new(move |c| c.games.keep.retain(|x| *x != own))));
+    }
+    match &st.background {
+        None => l.button(tr("What would close now"), tr("Looks for what runs in the background now"), tr("Look"), Act::LookBackground),
+        Some(v) => {
+            let mut none = true;
+            for (name, memory) in v.iter().filter(|x| !games.keep.iter().any(|k| k.eq_ignore_ascii_case(&x.0))).take(16) {
+                none = false;
+                let own = name.clone();
+                l.button(program(name), &bytes(*memory), tr("Keep open"), Act::Set(Rc::new(move |c| c.games.keep.push(own.clone()))));
+            }
+            if none {
+                l.note(tr("Nothing that would close runs in the background."));
+            }
+        }
+    }
+}
+/// What people call a program, from its file name.
+fn program(file: &str) -> &str {
+    match file.to_lowercase().as_str() {
+        "msedge.exe" => "Microsoft Edge",
+        "msedgewebview2.exe" => "msedgewebview2 (Windows search)",
+        "phoneexperiencehost.exe" => "Phone Link",
+        "crossdeviceservice.exe" => "Mobile devices",
+        "widgetservice.exe" => "Widgets (service)",
+        "ms-teams.exe" => "Microsoft Teams",
+        "teams.exe" => "Microsoft Teams (classic)",
+        "microsoftedgeupdate.exe" => "Edge updater",
+        "googleupdate.exe" => "Google updater",
+        "braveupdate.exe" => "Brave updater",
+        "adobearm.exe" => "Adobe updater",
+        "adobenotificationclient.exe" => "Adobe notifications",
+        "ccxprocess.exe" => "Adobe Creative Cloud helper",
+        _ => file.strip_suffix(".exe").unwrap_or(file),
     }
 }
 

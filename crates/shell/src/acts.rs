@@ -394,6 +394,18 @@ impl App {
             }
             // Whatever is open stays open: this is about her only.
             Act::RezeSleep => util::reze_sleep(),
+            Act::GameMode => {
+                self.set(|c| c.games.mode ^= true);
+                self.look_around();
+            }
+            Act::MoreStops => {
+                self.st.more_stops ^= true;
+                self.dirty |= topic::VIEW;
+            }
+            Act::LookBackground => {
+                let (link, open) = (self.link.clone(), self.open_programs());
+                util::thread("background", move || link.send(jobs::Msg::Background(smooth_platform::game::background(&open))));
+            }
             // Windows asks first, and waits for the answer.
             Act::AllowTraffic => util::thread("allow traffic", || {
                 if let (Some(user), Ok(exe)) = (smooth_platform::traffic::user(), std::env::current_exe()) {
