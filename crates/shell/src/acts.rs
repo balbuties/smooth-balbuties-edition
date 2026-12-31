@@ -368,14 +368,6 @@ impl App {
                 self.st.autostart = crate::install::autostart();
                 self.dirty |= topic::VIEW;
             }
-            Act::ClaudeSetup => {
-                match crate::install::claude_setup() {
-                    Ok(()) => self.say("Claude Code", tr("Connected. The limits appear after its next answer.")),
-                    Err(e) => self.say(tr("That did not work"), &e),
-                }
-                self.st.claude_ready = crate::install::claude_ready();
-                self.dirty |= topic::VIEW | topic::LIMITS;
-            }
             Act::LookForUpdate => self.look_for_update(),
             Act::Update => {
                 // This is a changed copy. Installing the original over it would undo the changes, so only show it.

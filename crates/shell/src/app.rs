@@ -252,7 +252,6 @@ impl App {
         st.stash = crate::clips::load();
         st.screen = store::load(&file("screen.json"));
         st.battery = power::battery();
-        st.claude_ready = crate::install::claude_ready();
         st.autostart = crate::install::autostart();
         let to = Services {
             audio: audio::start(link.post(Msg::Sound)),
@@ -1675,7 +1674,6 @@ impl App {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
                 self.st.autostart = crate::install::autostart();
-                self.st.claude_ready = crate::install::claude_ready();
             }
             _ => {}
         }

@@ -1,8 +1,11 @@
-Fourth release of the Balbuties Edition, a changed copy of [Smooth 0.5.0 by fursonek](https://github.com/fursonek/smooth).
+Fifth release of the Balbuties Edition, a changed copy of [Smooth 0.5.0 by fursonek](https://github.com/fursonek/smooth).
 
 **Download `smooth.exe` below and open it.** It replaces the Windows taskbar while it runs. To only try it, run `smooth.exe --try`.
 
-**Fixed**
+**Changed**
+- AI limits come from T3 Code, Codex, and files or addresses of your own. Smooth no longer connects to other programs for them.
+
+**Fixed in the release before**
 - The FPS over a game are now the frames of the game itself. Before, a live wallpaper or an overlay counted too. Windows asks for permission once (*Settings > General*), the same as for the list of apps that use the internet; after that, sign out and in again once. Games that use OpenGL, and some that use Vulkan, show no FPS.
 - The numbers over games go away when you turn game mode off. **If you used them without game mode, turn game mode on to see them.**
 - The load of the processor over a game is counted as in Task Manager.

@@ -50,7 +50,7 @@ const STAY: &[&str] = &[
     "onedrive", "googledrivefs", "dropbox", "megasync", "nextcloud", "syncthing", "icloud", "idman", "internet download manager", "qbittorrent", "utorrent", "bittorrent",
     "transmission", "jdownloader", "free download manager",
     // Work that goes on by itself, help from afar, and help for the eyes.
-    "claude", "docker", "wsl", "vmware", "virtualbox", "teamviewer", "anydesk", "parsec", "sunshine", "rustdesk", "nvda", "python", "java",
+    "docker", "wsl", "vmware", "virtualbox", "teamviewer", "anydesk", "parsec", "sunshine", "rustdesk", "nvda", "python", "java",
 ];
 
 /// Only one of them at a time: closing takes a moment, and the game may be over before it is done.

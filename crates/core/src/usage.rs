@@ -146,18 +146,6 @@ fn moment(v: &Value) -> Option<i64> {
     Some(t)
 }
 
-/// What Claude Code passes to a status line command on stdin.
-pub fn claude(json: &str, seen: i64) -> Option<Plan> {
-    let v: Value = serde_json::from_str(json).ok()?;
-    let limits = v.get("rate_limits")?;
-    let win = |k: &str, length: i64| {
-        let w = limits.get(k)?;
-        Some(Window { label: String::new(), used: num(w, &["used_percentage"])? as f32, resets_at: secs(num(w, &["resets_at"])?), length })
-    };
-    let windows: Vec<_> = [win("five_hour", 5 * 3600), win("seven_day", 7 * DAY)].into_iter().flatten().collect();
-    (!windows.is_empty()).then(|| Plan { id: "claude".into(), name: "Claude".into(), maker: "Claude".into(), windows, seen, spare: 0 })
-}
-
 /// The last limits recorded in a Codex session file (one JSON object per line).
 pub fn codex(jsonl: &str, seen: i64) -> Option<Plan> {
     jsonl.lines().rev().filter(|l| l.contains("rate_limits")).find_map(|l| {
@@ -198,12 +186,10 @@ pub fn t3(json: &str) -> Option<Plan> {
         .collect();
     let (driver, instance) = (text("driver"), text("instanceId"));
     let maker = match driver {
-        "claudeAgent" => "Claude".into(),
         "opencode" => "OpenCode".into(),
         d => crate::i18n::capital(d),
     };
     let id = match instance {
-        "claudeAgent" => "claude",
         "" => driver,
         i => i,
     };
@@ -256,13 +242,6 @@ mod tests {
         Window { label: String::new(), used, resets_at, length }
     }
     #[test]
-    fn reads_claude() {
-        let p = claude(r#"{"model":{},"rate_limits":{"five_hour":{"used_percentage":34,"resets_at":1000},"seven_day":{"used_percentage":58.5,"resets_at":2000}}}"#, 5).unwrap();
-        assert_eq!(p.windows, [win(34.0, 1000, 18000), win(58.5, 2000, 7 * DAY)]);
-        assert_eq!(claude(r#"{"rate_limits":{}}"#, 0), None);
-        assert_eq!(claude("nope", 0), None);
-    }
-    #[test]
     fn reads_the_last_codex_line() {
         let f = "{\"payload\":{\"type\":\"token_count\",\"rate_limits\":{\"primary\":{\"used_percent\":10.0,\"window_minutes\":300,\"resets_at\":50}}}}\n{\"x\":1}\n{\"payload\":{\"rate_limits\":{\"primary\":{\"used_percent\":46.0,\"window_minutes\":300,\"resets_at\":99},\"secondary\":{\"used_percent\":61.0,\"window_minutes\":10080,\"resets_in_seconds\":10}}}}\nbroken rate_limits";
         assert_eq!(codex(f, 100).unwrap().windows, [win(46.0, 99, 18000), win(61.0, 110, 7 * DAY)]);
@@ -276,7 +255,6 @@ mod tests {
         assert_eq!((p.id.as_str(), p.name.as_str(), p.maker.as_str(), p.seen, p.spare), ("cursor_work", "Work", "Cursor", DAY + 10, 2));
         assert_eq!(p.windows[1], win(66.6, 2 * DAY + 3600, 44640 * 60));
         assert_eq!(p.main(Number::Fullest, 0).unwrap().used, 66.6, "one model being used up is not the whole plan");
-        assert_eq!(t3(r#"{"driver":"claudeAgent","instanceId":"claudeAgent","usageLimits":{"windows":[{"label":"Weekly","usedPercent":3}]}}"#).unwrap().id, "claude");
         for bad in ["", "[]", "{}", r#"{"driver":"x","usageLimits":{"windows":[],"unavailable":{}}}"#, &T3.replace("true", "false")] {
             assert_eq!(t3(bad), None, "{bad}");
         }
