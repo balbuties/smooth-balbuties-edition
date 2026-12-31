@@ -14,7 +14,7 @@
 - **Panels stay where you put them.** Drag any island along the bar, to the very end if you like. Drop it on the middle row to put it back.
 - **See which apps use your internet.** Click the traffic island, then *Allow*. Windows asks for permission once; if the panel says so, sign out and in again once.
 - **Game mode.** Click the game pad on the bar and it turns pink. When a game starts, programs that only wait in the background close, and they come back after it. Off until you switch it on.
-- **Numbers over your game:** FPS, graphics card, processor and memory, bottom left. Use borderless in the game; they cannot show over exclusive full screen.
+- **Numbers over your game** while game mode is on: FPS, graphics card, processor and memory, bottom left. The FPS are the frames of the game itself, and need the same permission as the list of apps. Use borderless in the game; they cannot show over exclusive full screen.
 - **A button for screenshots and copies.** Click it for the list of what you copied, pictures included; right-click it to take a screenshot. The list is off until you switch on *Remember what I copy* under *Settings → Privacy*.
 - **A Show desktop button** at the end of the bar.
 - **"Turn off Smooth"** in quick settings brings the Windows taskbar back.
@@ -112,7 +112,7 @@ Replacing a part of the system is only acceptable if it can never leave you with
 - What the taskbar was like is written down **before** it is hidden.
 - A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
   puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
-- No system file is touched, nothing is injected into other programs, no administrator rights are needed, except once if you want to see which apps use the internet.
+- No system file is touched, nothing is injected into other programs, no administrator rights are needed, except once if you want to see which apps use the internet or the FPS of a game.
 - If all else fails: `smooth --restore`.
 
 ## Getting it

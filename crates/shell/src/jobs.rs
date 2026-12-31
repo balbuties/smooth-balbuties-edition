@@ -66,8 +66,6 @@ pub enum Msg {
     Wallpaper(Pixels, Option<Color>, Vec<(isize, Pixels)>),
     Wallpapers(Vec<String>),
     ChosenIcon(String, String),
-    /// Game mode has closed what it could; the memory that was in use.
-    Freed(u64),
     /// Programs without a window, and their memory.
     Background(Vec<(String, u64)>),
     /// Colour under the pointer while picking; `true` when it was clicked.

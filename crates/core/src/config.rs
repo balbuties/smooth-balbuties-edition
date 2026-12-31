@@ -297,7 +297,7 @@ pub struct Alerts {
 #[serde(default)]
 pub struct Games {
     pub step_aside: bool,
-    /// The numbers in a corner over a game.
+    /// The numbers in a corner over a game, while game mode is on.
     pub fps: bool,
     pub exes: Vec<String>,
     pub numbers: Numbers,
@@ -306,6 +306,12 @@ pub struct Games {
     pub icon: GameIcon,
     /// The ones that stay all the same: file names, such as `Notes.exe`.
     pub keep: Vec<String>,
+}
+impl Games {
+    /// Whether the numbers come up over a game: they go with game mode.
+    pub fn counts(&self) -> bool {
+        self.mode && self.fps
+    }
 }
 /// Which of the numbers over a game are wanted.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -587,6 +593,15 @@ mod tests {
         (c.games.mode, c.games.icon) = (true, GameIcon::Arcade);
         c.games.keep = vec!["mine.exe".into()];
         assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()).games, c.games);
+    }
+    #[test]
+    fn the_numbers_go_with_game_mode() {
+        let mut g = Games::default();
+        assert!(g.fps && !g.counts(), "game mode is off");
+        g.mode = true;
+        assert!(g.counts());
+        g.fps = false;
+        assert!(!g.counts(), "game mode without them");
     }
     #[test]
     fn older_copies_can_still_read_the_order() {
